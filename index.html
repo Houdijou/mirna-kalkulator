@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<title>miRNA Biomarker Kalkulator v2</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-text,-apple-system,system-ui,sans-serif);font-size:13px;color:var(--color-text-primary,#1a1a1a);background:var(--color-background-primary,#fff);}
+.app{padding:0.4rem 0 1.5rem;}
+
+/* Buttons */
+.btn{font-size:11px;padding:4px 10px;cursor:pointer;border-radius:var(--border-radius-md,4px);border:0.5px solid var(--color-border-secondary,#ccc);background:transparent;color:var(--color-text-primary,#1a1a1a);transition:background 0.12s;}
+.btn:hover{background:var(--color-background-secondary,#f5f5f5);}
+.btn.on{background:var(--color-background-info,#ddeeff);color:var(--color-text-info,#1a6fb5);border-color:var(--color-border-info,#1a6fb5);}
+.btn-xs{font-size:10px;padding:3px 8px;}
+
+/* Settings panel */
+.settings-wrap{margin-bottom:10px;}
+.settings-hdr{display:flex;align-items:center;gap:8px;margin-bottom:0;}
+#status-msg{font-size:10px;color:var(--color-text-secondary,#888);}
+.settings-body{background:var(--color-background-secondary,#f5f5f5);border-radius:var(--border-radius-lg,8px);padding:12px;margin-top:8px;}
+.settings-body label{font-size:10px;color:var(--color-text-secondary,#888);display:block;margin-bottom:3px;}
+.settings-body input[type=text]{width:100%;font-size:11px;padding:4px 8px;border:0.5px solid var(--color-border-primary,#aaa);border-radius:var(--border-radius-sm,3px);background:var(--color-background-primary,#fff);color:var(--color-text-primary,#1a1a1a);margin-bottom:6px;}
+.btn-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.file-btn{display:inline-block;}
+.file-btn input{display:none;}
+
+/* Presets */
+.presets-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.presets-row span{font-size:11px;color:var(--color-text-secondary,#888);}
+
+/* Sliders */
+.sliders-wrap{background:var(--color-background-secondary,#f5f5f5);border-radius:var(--border-radius-lg,8px);padding:12px 14px;margin-bottom:12px;}
+.sliders-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.sliders-hdr span:first-child{font-size:12px;font-weight:500;}
+.sliders-hdr span:last-child{font-size:10px;color:var(--color-text-secondary,#888);}
+.sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;}
+.sl-item{}
+.sl-row{display:flex;align-items:center;gap:4px;margin-bottom:1px;}
+.sl-lbl{font-size:10px;color:var(--color-text-secondary,#888);flex:1;cursor:help;}
+.sl-val{font-size:11px;font-weight:500;min-width:12px;text-align:right;}
+input[type=range]{width:100%;cursor:pointer;}
+
+/* Cards */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px;}
+.card{background:var(--color-background-secondary,#f5f5f5);border-radius:var(--border-radius-md,6px);padding:10px 12px;}
+.card-lbl{font-size:10px;color:var(--color-text-secondary,#888);margin-bottom:3px;}
+.card-val{font-size:13px;font-weight:500;word-break:break-word;}
+.card-sub{font-size:10px;color:var(--color-text-secondary,#888);margin-top:1px;}
+
+/* Toolbar */
+.toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+.filter-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.filter-row span{font-size:10px;color:var(--color-text-secondary,#888);}
+
+/* Table */
+table{width:100%;border-collapse:collapse;table-layout:fixed;}
+th{font-size:10px;color:var(--color-text-secondary,#888);font-weight:500;padding:5px 5px;text-align:left;border-bottom:0.5px solid var(--color-border-tertiary,#e0e0e0);}
+td{padding:5px 5px;border-bottom:0.5px solid var(--color-border-tertiary,#e0e0e0);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+.tr-main{cursor:pointer;}
+.tr-main:hover td{background:var(--color-background-secondary,#f5f5f5);}
+.tr-exp td{background:var(--color-background-secondary,#f5f5f5);border-bottom:0.5px solid var(--color-border-tertiary,#e0e0e0);}
+.tr-exp:hover td{background:var(--color-background-tertiary,#ebebeb);}
+
+/* Score bar */
+.bar-bg{background:var(--color-background-tertiary,#e4e4e4);border-radius:3px;height:6px;overflow:hidden;}
+.bar-fg{height:100%;border-radius:3px;transition:width 0.2s;}
+
+/* Dots */
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 1px;vertical-align:middle;}
+
+/* Links */
+a{color:var(--color-text-link,#1a6fb5);text-decoration:none;}
+a:hover{text-decoration:underline;}
+
+/* Footer */
+.footer{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:10px;color:var(--color-text-secondary,#888);align-items:center;}
+
+/* Badges */
+.badge{font-size:9px;padding:1px 4px;border-radius:3px;vertical-align:middle;margin-left:3px;}
+.badge-low{background:var(--color-background-warning,#fff3cd);color:var(--color-text-warning,#856404);}
+.badge-high{background:var(--color-background-success,#d1e7dd);color:var(--color-text-success,#0a3622);}
+.badge-best{color:#1D9E75;}
+.badge-excl{background:var(--color-background-error,#f8d7da);color:var(--color-text-error,#842029);}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── Settings ── -->
+<div class="settings-wrap">
+  <div class="settings-hdr">
+    <button class="btn btn-xs" id="settings-btn" onclick="toggleSettings()">⚙ Vir podatkov</button>
+    <span id="status-msg"></span>
+  </div>
+  <div class="settings-body" id="settings-body" style="display:none;">
+    <label>Google Sheets CSV URL <span style="font-weight:400;">(Datoteka → Deli → Objavi v spletu → CSV)</span></label>
+    <input type="text" id="csv-url" placeholder="https://docs.google.com/spreadsheets/d/…/pub?output=csv" />
+    <div class="btn-row">
+      <button class="btn btn-xs" onclick="loadFromUrl()">🔗 Naloži iz URL</button>
+      <span style="font-size:10px;color:var(--color-text-secondary,#aaa);">ali</span>
+      <label class="file-btn btn btn-xs" style="cursor:pointer;">
+        📂 Odpri CSV datoteko
+        <input type="file" accept=".csv,text/csv" onchange="loadFromFile(this)">
+      </label>
+      <button class="btn btn-xs" onclick="loadDemo()">🧪 Demo podatki</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Presets ── -->
+<div class="presets-row">
+  <span>Cilj:</span>
+  <button class="btn on" id="pr-balanced"    onclick="setPreset('balanced')">Balanced</button>
+  <button class="btn"    id="pr-clinical"    onclick="setPreset('clinical')">Clinical</button>
+  <button class="btn"    id="pr-mechanistic" onclick="setPreset('mechanistic')">Mechanistic</button>
+  <button class="btn"    id="pr-pregledni"   onclick="setPreset('pregledni')">Pregledni članek</button>
+</div>
+
+<!-- ── Sliders ── -->
+<div class="sliders-wrap">
+  <div class="sliders-hdr">
+    <span>Uteži parametrov</span>
+    <span>0 = prezri &middot; 3 = kritično</span>
+  </div>
+  <div class="sliders-grid" id="sliders-grid"></div>
+</div>
+
+<!-- ── Stats cards ── -->
+<div class="cards">
+  <div class="card">
+    <div class="card-lbl">Skupaj miRNA / člankov</div>
+    <div class="card-val" id="c-total">—</div>
+    <div class="card-sub" id="c-excl"></div>
+  </div>
+  <div class="card">
+    <div class="card-lbl">Top uvrstitev</div>
+    <div class="card-val" id="c-top">—</div>
+    <div class="card-sub" id="c-top-s"></div>
+  </div>
+  <div class="card">
+    <div class="card-lbl">Najboljši cirkulirajoči</div>
+    <div class="card-val" id="c-circ">—</div>
+    <div class="card-sub" id="c-circ-s"></div>
+  </div>
+</div>
+
+<!-- ── Toolbar: filter + export ── -->
+<div class="toolbar">
+  <div class="filter-row">
+    <span>Prikaži:</span>
+    <button class="btn btn-xs on" id="fi-all"   onclick="setFilter('all')">Vsi</button>
+    <button class="btn btn-xs"    id="fi-human" onclick="setFilter('human')">Samo humane (el=3)</button>
+    <button class="btn btn-xs"    id="fi-circ"  onclick="setFilter('circ')">Samo cirkulirajoči</button>
+  </div>
+  <div>
+    <button class="btn btn-xs" onclick="exportCsv()" title="Izvozi rangiranje v CSV za pregledni članek">⬇ Izvozi CSV</button>
+  </div>
+</div>
+
+<!-- ── Table ── -->
+<table>
+  <colgroup>
+    <col style="width:26px">
+    <col style="width:115px">
+    <col>
+    <col style="width:34px">
+    <col style="width:86px">
+    <col style="width:20px">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>miRNA</th>
+      <th>Povprečni score &middot; SD</th>
+      <th style="text-align:right">%</th>
+      <th style="text-align:center">E&middot;C&middot;P&middot;R&middot;S</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<!-- ── Footer ── -->
+<div class="footer">
+  <span>
+    <span class="dot" style="background:#1D9E75"></span>visoko &nbsp;
+    <span class="dot" style="background:#EF9F27"></span>delno &nbsp;
+    <span class="dot" style="background:#ccc"></span>odsotno
+  </span>
+  <span>E=Evidence &middot; C=Circulating &middot; P=PAD/ISR &middot; R=Reproducibility &middot; S=Sample size</span>
+  <span>Klikni vrstico → razširi vse članke &middot; PMID → PubMed</span>
+</div>
+<p style="font-size:10px;color:var(--color-text-secondary,#aaa);margin-top:6px;margin-bottom:0">
+  v2.0 &middot; Scores odražajo dokaze v naloženi bazi; priporoča se neodvisna validacija.
+  <span id="load-time" style="margin-left:6px;"></span>
+</p>
+
+</div><!-- .app -->
+
+<script>
+'use strict';
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+
+const PARAMS = [
+  {k:'el', l:'Evidence level',   mx:3, d:'3=humana klinična, 2=živalska, 1=in vitro, 0=ni podatkov'},
+  {k:'ci', l:'Circulatory',      mx:1, d:'1=zaznano v plazmi/krvi, 0=ni podatkov, EXCLUDED=eksplicitno ni zaznano'},
+  {k:'pa', l:'PAD/ISR spec.',    mx:3, d:'3=koronarna intervencija ALI PAD brez int. | 2=koronarna brez int. ALI PAD z int. | 1=splošna ateroskleroza'},
+  {k:'re', l:'Reproducibility',  mx:3, d:'3=≥3 neodvisne študije, 2=2 študiji, 1=1 študija, 0=ni podatkov'},
+  {k:'ss', l:'Sample size',      mx:3, d:'Samo n — el že loči človek/žival. 3=n≥200, 2=n 50–199, 1=n 1–49, 0=in vitro/neznano'},
+];
+
+const PRESETS = {
+  balanced:    {el:1, ci:1, pa:1, re:1, ss:1},
+  clinical:    {el:2, ci:3, pa:2, re:1, ss:3},
+  mechanistic: {el:3, ci:1, pa:2, re:3, ss:1},
+  // Pregledni članek: PAB z intervencijo dobi 3 točke (zamenjani pogoji 2↔3 za pa)
+  pregledni:   {el:2, ci:3, pa:2, re:1, ss:2, paSwap:true},
+};
+
+// Demo data — 6 miRNA, used when no CSV is loaded
+const DEMO_DATA = [
+  {miRNA:'miR-21',   PMID:'36012345',Title:'miR-21 predicts ISR after endovascular therapy in LEAD patients (n=412)',Year:'2022',el:'3',ci:'1',pa:'2',re:'1',ss:'3',Auto_scored:'DA',Confidence:'high',Reasoning:'Large human cohort, circulating plasma miRNA.',Human_verified:'TRUE',Notes:''},
+  {miRNA:'miR-142-5p',PMID:'34567890',Title:'Circulating miR-142-5p as predictor of in-stent restenosis after peripheral angioplasty',Year:'2021',el:'3',ci:'1',pa:'3',re:'2',ss:'2',Auto_scored:'DA',Confidence:'high',Reasoning:'Two independent human studies, n=93+57.',Human_verified:'TRUE',Notes:''},
+  {miRNA:'miR-146a', PMID:'33445566',Title:'miR-146a regulates NF-κB in atherosclerosis: meta-analysis of 3 studies',Year:'2020',el:'3',ci:'1',pa:'1',re:'3',ss:'2',Auto_scored:'DA',Confidence:'medium',Reasoning:'≥3 independent studies confirmed.',Human_verified:'FALSE',Notes:''},
+  {miRNA:'miR-195',  PMID:'32112233',Title:'Circulating miR-195 predicts adverse events after infrainguinal angioplasty (n=62)',Year:'2020',el:'3',ci:'1',pa:'2',re:'1',ss:'1',Auto_scored:'DA',Confidence:'medium',Reasoning:'Single human study, moderate sample.',Human_verified:'FALSE',Notes:''},
+  {miRNA:'miR-126',  PMID:'31009988',Title:'Nanoparticle delivery of miR-126 reduces neointima in mouse femoral model',Year:'2019',el:'2',ci:'0',pa:'2',re:'1',ss:'0',Auto_scored:'DA',Confidence:'medium',Reasoning:'Animal study, no circulating data.',Human_verified:'FALSE',Notes:''},
+  {miRNA:'miR-320a', PMID:'29887766',Title:'miR-320a promotes VSMC viability via RGS5 in ox-LDL model',Year:'2018',el:'1',ci:'0',pa:'1',re:'1',ss:'0',Auto_scored:'DA',Confidence:'low',Reasoning:'In vitro only.',Human_verified:'FALSE',Notes:''},
+  // Second article for miR-21 to demo multi-article grouping
+  {miRNA:'miR-21',   PMID:'35001122',Title:'miR-21 upregulation in PAD patients: pilot study (n=28)',Year:'2022',el:'3',ci:'1',pa:'1',re:'1',ss:'1',Auto_scored:'DA',Confidence:'medium',Reasoning:'Small human cohort.',Human_verified:'FALSE',Notes:''},
+  // miRNA with EXCLUDED ci — should not appear in table
+  {miRNA:'miR-999',  PMID:'28000001',Title:'miR-999 is not detectable in plasma in healthy or PAD patients',Year:'2017',el:'3',ci:'EXCLUDED',pa:'1',re:'1',ss:'2',Auto_scored:'DA',Confidence:'high',Reasoning:'Explicitly not detectable in plasma.',Human_verified:'TRUE',Notes:''},
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+
+let allData = [];
+let weights = {...PRESETS.balanced};
+let paSwap = false;   // če true: pa=2↔3 zamenjani (preset Pregledni članek)
+let filterMode = 'all';
+let expandedMirna = null;
+let settingsOpen = false;
+
+// ── CSV parsing ───────────────────────────────────────────────────────────────
+
+function parseCsvRow(line) {
+  const fields = [];
+  let field = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQ && line[i+1] === '"') { field += '"'; i++; }
+      else inQ = !inQ;
+    } else if (c === ',' && !inQ) { fields.push(field); field = ''; }
+    else { field += c; }
+  }
+  fields.push(field);
+  return fields;
+}
+
+function parseCsv(text) {
+  const lines = text.replace(/\r/g, '').trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = parseCsvRow(lines[0]).map(h => h.trim());
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    const vals = parseCsvRow(lines[i]);
+    const obj = {};
+    headers.forEach((h, j) => { obj[h] = (vals[j] !== undefined ? vals[j] : '').trim(); });
+    rows.push(obj);
+  }
+  return rows;
+}
+
+// ── Field helpers ─────────────────────────────────────────────────────────────
+
+// Try multiple possible column names (case variations)
+function fld(row, ...keys) {
+  for (const k of keys) {
+    if (row[k] !== undefined && row[k] !== '') return row[k];
+  }
+  return '';
+}
+
+function getMirna(row)    { return fld(row,'miRNA','mirna','MiRNA','MIRNA').trim(); }
+function getCi(row)       { return fld(row,'ci','CI','Ci').toString().trim().toUpperCase(); }
+function getNum(row, key) { return Math.min(3, Math.max(0, parseFloat(fld(row,key,key.toUpperCase())) || 0)); }
+
+// ── Scoring ───────────────────────────────────────────────────────────────────
+
+function swapPa(pa) {
+  // Zamenja pogoja 2↔3 za preset Pregledni članek
+  if (pa === 3) return 2;
+  if (pa === 2) return 3;
+  return pa;
+}
+
+function calcScore(row) {
+  const ci = getCi(row);
+  if (ci === 'EXCLUDED') return -1;
+  const el = getNum(row, 'el');
+  const ciVal = ci === '1' ? 1 : 0;
+  const paRaw = getNum(row, 'pa');
+  const pa = paSwap ? swapPa(paRaw) : paRaw;
+  const re = getNum(row, 're');
+  const ss = getNum(row, 'ss');
+  const w = weights;
+  const den = w.el + w.ci + w.pa + w.re + w.ss;
+  if (den === 0) return 0;
+  const num = (el/3)*w.el + ciVal*w.ci + (pa/3)*w.pa + (re/3)*w.re + (ss/3)*w.ss;
+  return Math.round(num / den * 100);
+}
+
+// ── Data processing ───────────────────────────────────────────────────────────
+
+function processData() {
+  // Group by miRNA
+  const groups = {};
+  allData.forEach(row => {
+    const key = getMirna(row);
+    if (!key) return;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(row);
+  });
+
+  const results = [];
+  let excludedCount = 0;
+
+  Object.entries(groups).forEach(([mirna, articles]) => {
+    // Exclude if ANY article has ci = EXCLUDED
+    if (articles.some(a => getCi(a) === 'EXCLUDED')) {
+      excludedCount++;
+      return;
+    }
+    const scored = articles.map(a => ({...a, _score: calcScore(a)}));
+    // Najvišje točkovani članek za prikaz pik (E·C·P·R·S) in referenco
+    const best = scored.reduce((b, a) => a._score > b._score ? a : b, scored[0]);
+    // Povprečni score čez vse članke
+    const scores = scored.map(a => a._score);
+    const avg = scores.reduce((s, x) => s + x, 0) / scores.length;
+    // Standardni odklon (populacijski) — mera kontradiktornosti
+    const variance = scores.reduce((s, x) => s + Math.pow(x - avg, 2), 0) / scores.length;
+    const sd = Math.round(Math.sqrt(variance) * 10) / 10;
+
+    results.push({
+      mirna,
+      score: Math.round(avg),
+      scoreRaw: avg,
+      sd,
+      best,
+      all: [...scored].sort((a, b) => b._score - a._score),
+    });
+  });
+
+  results.sort((a, b) => b.scoreRaw - a.scoreRaw);
+  results._excludedCount = excludedCount;
+  return results;
+}
+
+// ── Colors ────────────────────────────────────────────────────────────────────
+
+function barColor(s) {
+  return s >= 70 ? '#1D9E75' : s >= 50 ? '#5DCAA5' : s >= 30 ? '#EF9F27' : '#B4B2A9';
+}
+
+function dotColor(val, mx) {
+  if (mx === 0) return '#ccc';
+  const n = val / mx;
+  return n >= 0.67 ? '#1D9E75' : n >= 0.34 ? '#EF9F27' : '#ccc';
+}
+
+function sdColor(sd) {
+  // SD interpretacija: nizka = konsistentno, visoka = kontradiktorni
+  return sd <= 10 ? '#1D9E75' : sd <= 22 ? '#EF9F27' : '#E05252';
+}
+
+function sdLabel(sd, cnt) {
+  if (cnt < 2) return '';
+  const col = sdColor(sd);
+  const lbl = sd <= 10 ? 'konsistentno' : sd > 22 ? 'kontradiktorni' : '';
+  return `<span style="color:${col};font-size:9px;font-weight:500">±${sd} SD</span>${lbl ? ` <span style="color:${col};font-size:9px">${lbl}</span>` : ''}`;
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────────
+
+function renderSliders() {
+  const grid = document.getElementById('sliders-grid');
+  grid.innerHTML = '';
+  PARAMS.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'sl-item';
+    div.innerHTML = `
+      <div class="sl-row">
+        <span class="sl-lbl" title="${p.d}">${p.l}</span>
+        <span class="sl-val" id="sv-${p.k}">${weights[p.k]}</span>
+      </div>
+      <input type="range" min="0" max="3" step="1" value="${weights[p.k]}"
+             oninput="onSlider('${p.k}',+this.value)" title="${p.d}" aria-label="${p.l}">`;
+    grid.appendChild(div);
+  });
+}
+
+function makeDots(row) {
+  const vals = [
+    {v: getNum(row,'el'), mx:3, l:'Evidence level'},
+    {v: getCi(row)==='1'?1:0, mx:1, l:'Circulatory'},
+    {v: getNum(row,'pa'), mx:3, l:'PAD/ISR specificity'},
+    {v: getNum(row,'re'), mx:3, l:'Reproducibility'},
+    {v: getNum(row,'ss'), mx:3, l:'Sample size'},
+  ];
+  return vals.map(({v,mx,l}) =>
+    `<span class="dot" style="background:${dotColor(v,mx)}" title="${l}: ${v}/${mx}"></span>`
+  ).join('');
+}
+
+function renderTable() {
+  let results = processData();
+  const total = results.length;
+  const excl = results._excludedCount || 0;
+  const articleTotal = allData.length;
+  const topItem = results[0];
+  const circItem = results.find(r => getCi(r.best) === '1');
+
+  // Update cards
+  document.getElementById('c-total').textContent =
+    allData.length === 0 ? '—' : `${total} / ${articleTotal}`;
+  document.getElementById('c-excl').textContent =
+    excl > 0 ? `${excl} miRNA izključen${excl===1?'':'i'} (EXCLUDED)` : '';
+  document.getElementById('c-top').textContent = topItem ? topItem.mirna : '—';
+  document.getElementById('c-top-s').textContent = topItem ? `${topItem.score}/100` : '';
+  document.getElementById('c-circ').textContent = circItem ? circItem.mirna : '—';
+  document.getElementById('c-circ-s').textContent = circItem ? `${circItem.score}/100` : '';
+
+  // Apply filter
+  if (filterMode === 'human') results = results.filter(r => getNum(r.best,'el') === 3);
+  if (filterMode === 'circ')  results = results.filter(r => getCi(r.best) === '1');
+
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+
+  if (results.length === 0) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td colspan="6" style="text-align:center;padding:24px;color:var(--color-text-secondary,#aaa);font-size:11px;">
+      ${allData.length === 0
+        ? '📂 Ni podatkov — odpri ⚙ Vir podatkov in naloži CSV ali preizkusi Demo podatke.'
+        : 'Noben miRNA ne ustreza filtru.'}
+    </td>`;
+    tbody.appendChild(tr);
+    return;
+  }
+
+  results.forEach((item, idx) => {
+    const b = item.best;
+    const pmid  = fld(b,'PMID','pmid');
+    const title = fld(b,'Title','Naslov','title','naslov');
+    const year  = fld(b,'Year','Leto','year','leto');
+    const isExp = expandedMirna === item.mirna;
+    const cnt   = item.all.length;
+
+    const pmidHtml = pmid
+      ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${pmid}/" target="_blank" style="font-size:9px;">PMID:${pmid}</a>`
+      : '';
+    const titleShort = title.length > 65 ? title.slice(0,65) + '…' : title;
+
+    // Subtitle: za 1 članek → PMID+naslov; za več → "N člankov · SD"
+    const subtitleHtml = cnt === 1
+      ? `${pmidHtml}${pmidHtml && titleShort ? ' · ' : ''}${titleShort ? `<span title="${title}">${titleShort}</span>` : ''}${year ? ` <span>(${year})</span>` : ''}`
+      : `${cnt} člankov &nbsp;·&nbsp; ${sdLabel(item.sd, cnt)}`;
+
+    // Score kolona: avg + SD pod njim (če N>1)
+    const scoreCellHtml = cnt > 1
+      ? `<div style="font-size:11px;font-weight:500">${item.score}</div><div style="font-size:8px;color:${sdColor(item.sd)};font-weight:500;line-height:1.2">±${item.sd}</div>`
+      : `<span style="font-size:11px;font-weight:500">${item.score}</span>`;
+
+    const tr = document.createElement('tr');
+    tr.className = 'tr-main';
+    tr.onclick = () => { expandedMirna = isExp ? null : item.mirna; renderTable(); };
+    tr.innerHTML = `
+      <td style="font-size:10px;color:var(--color-text-secondary,#888)">${idx+1}</td>
+      <td>
+        <span style="font-size:11px;font-weight:500">${item.mirna}</span>
+        <span style="font-size:9px;color:var(--color-text-secondary,#aaa)"> (${cnt})</span>
+      </td>
+      <td>
+        <div class="bar-bg"><div class="bar-fg" style="width:${item.score}%;background:${barColor(item.score)}"></div></div>
+        <div style="font-size:9px;color:var(--color-text-secondary,#aaa);margin-top:2px;line-height:1.3">
+          ${subtitleHtml}
+        </div>
+      </td>
+      <td style="text-align:right">${scoreCellHtml}</td>
+      <td style="text-align:center">${makeDots(b)}</td>
+      <td style="text-align:center;font-size:9px;color:var(--color-text-secondary,#aaa)">${isExp?'▲':'▼'}</td>`;
+    tbody.appendChild(tr);
+
+    if (isExp) {
+      item.all.forEach(a => {
+        const aPmid    = fld(a,'PMID','pmid');
+        const aTitle   = fld(a,'Title','Naslov','title','naslov');
+        const aYear    = fld(a,'Year','Leto','year','leto');
+        const aConf    = fld(a,'Confidence','confidence');
+        const aReason  = fld(a,'Reasoning','reasoning');
+        const aVerif   = fld(a,'Human_verified','human_verified');
+        const aBest    = a._score === item.all[0]._score; // najvišje točkovani
+        const aShort   = aTitle.length > 80 ? aTitle.slice(0,80)+'…' : aTitle;
+
+        const confBadge = aConf === 'low'  ? `<span class="badge badge-low">low</span>`
+                        : aConf === 'high' ? `<span class="badge badge-high">high</span>` : '';
+        const verifBadge = (aVerif === 'TRUE' || aVerif === '1' || aVerif === 'true')
+          ? `<span style="font-size:9px;color:#1D9E75;margin-left:3px">✓</span>` : '';
+        const bestBadge = aBest
+          ? `<span class="badge badge-best">↑ max</span>` : '';
+
+        const exTr = document.createElement('tr');
+        exTr.className = 'tr-exp';
+        exTr.innerHTML = `
+          <td></td>
+          <td colspan="5" style="padding:5px 8px;font-size:10px">
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <span style="font-size:11px;font-weight:500;min-width:24px;color:var(--color-text-secondary,#888)">${a._score}</span>
+              <div style="flex:1;line-height:1.4">
+                ${aPmid ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${aPmid}/" target="_blank">PMID:${aPmid}</a>` : ''}
+                ${aYear ? `<span style="color:var(--color-text-secondary,#aaa)"> (${aYear})</span>` : ''}
+                ${bestBadge}${verifBadge}${confBadge}
+                ${aShort ? `<div style="margin-top:1px" title="${aTitle}">${aShort}</div>` : ''}
+                ${aReason ? `<div style="color:var(--color-text-secondary,#888);font-style:italic;margin-top:2px">${aReason.slice(0,180)}${aReason.length>180?'…':''}</div>` : ''}
+              </div>
+            </div>
+          </td>`;
+        tbody.appendChild(exTr);
+      });
+    }
+  });
+}
+
+// ── Loading ───────────────────────────────────────────────────────────────────
+
+async function loadFromUrl() {
+  const url = document.getElementById('csv-url').value.trim();
+  if (!url) { setStatus('❌ Vnesi URL.'); return; }
+  setStatus('Nalagam…');
+  try {
+    const resp = await fetch(url, {cache:'no-cache'});
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const text = await resp.text();
+    allData = parseCsv(text);
+    setStatus(`✓ ${allData.length} vrstic naloženih`);
+    document.getElementById('load-time').textContent = `Nazadnje naloženo: ${new Date().toLocaleTimeString('sl-SI')}`;
+    expandedMirna = null;
+    renderTable();
+  } catch(e) {
+    setStatus(`❌ ${e.message} — poskusi z datotečnim vnosom`);
+  }
+}
+
+function loadFromFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  setStatus('Berem…');
+  const reader = new FileReader();
+  reader.onload = e => {
+    allData = parseCsv(e.target.result);
+    setStatus(`✓ ${allData.length} vrstic iz ${file.name}`);
+    document.getElementById('load-time').textContent = `Nazadnje naloženo: ${new Date().toLocaleTimeString('sl-SI')}`;
+    expandedMirna = null;
+    renderTable();
+  };
+  reader.onerror = () => setStatus('❌ Napaka pri branju datoteke.');
+  reader.readAsText(file, 'UTF-8');
+  input.value = ''; // reset so same file can be re-selected
+}
+
+function loadDemo() {
+  allData = DEMO_DATA.map(r => ({...r})); // shallow copy
+  setStatus(`✓ Demo podatki naloženi (${DEMO_DATA.length} vrstic, 7 miRNA)`);
+  expandedMirna = null;
+  renderTable();
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────────
+
+function setPreset(name) {
+  const p = PRESETS[name];
+  weights = {el: p.el, ci: p.ci, pa: p.pa, re: p.re, ss: p.ss};
+  paSwap = !!p.paSwap;
+  document.querySelectorAll('[id^="pr-"]').forEach(b => b.classList.remove('on'));
+  document.getElementById('pr-' + name).classList.add('on');
+  renderSliders();
+  renderTable();
+}
+
+function onSlider(key, val) {
+  weights[key] = val;
+  paSwap = false;   // ročna sprememba razveljavi paSwap
+  document.getElementById('sv-' + key).textContent = val;
+  document.querySelectorAll('[id^="pr-"]').forEach(b => b.classList.remove('on'));
+  renderTable();
+}
+
+function setFilter(mode) {
+  filterMode = mode;
+  document.querySelectorAll('[id^="fi-"]').forEach(b => b.classList.remove('on'));
+  document.getElementById('fi-' + mode).classList.add('on');
+  renderTable();
+}
+
+function toggleSettings() {
+  settingsOpen = !settingsOpen;
+  document.getElementById('settings-body').style.display = settingsOpen ? 'block' : 'none';
+  document.getElementById('settings-btn').textContent = settingsOpen ? '✕ Zapri' : '⚙ Vir podatkov';
+}
+
+function setStatus(msg) {
+  document.getElementById('status-msg').textContent = msg;
+}
+
+// ── Export ────────────────────────────────────────────────────────────────────
+
+function exportCsv() {
+  const results = processData();
+  if (results.length === 0) { alert('Ni podatkov za izvoz.'); return; }
+  const wStr = PARAMS.map(p => `${p.k}=${weights[p.k]}`).join(';');
+  const headers = ['Rank','miRNA','Avg_score','SD','N_articles','Max_PMID','Max_year','Max_title','Max_el','Max_ci','Max_pa','Max_re','Max_ss','Max_confidence','Weights'];
+  const rows = results.map((item, i) => {
+    const b = item.best; // najvišje točkovani članek
+    const pmid  = fld(b,'PMID','pmid');
+    const title = (fld(b,'Title','Naslov','title','naslov')).replace(/"/g,'""');
+    const year  = fld(b,'Year','Leto','year','leto');
+    return [
+      i+1, item.mirna,
+      item.score,              // avg (zaokrožen)
+      item.sd,                 // standardni odklon
+      item.all.length,         // število člankov
+      pmid, year, `"${title}"`,
+      b.el||'', b.ci||'', b.pa||'', b.re||'', b.ss||'',
+      fld(b,'Confidence','confidence'),
+      i===0 ? `"${wStr}"` : '',
+    ].join(',');
+  });
+  const csv = '﻿' + [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `miRNA_ranking_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderSliders();
+
+// Samodejno nalaganje podatkov ob odprtju strani:
+//   1) ?csv=URL v naslovu (npr. povezava do Google Sheet / drugega CSV), sicer
+//   2) "database.csv" poleg te strani (spletni gostitelj, npr. GitHub Pages)
+// Če oboje spodleti (npr. lokalno odprtje prek file://), pokaže demo podatke,
+// da stran ni prazna.
+(async function autoload() {
+  const params = new URLSearchParams(location.search);
+  const csvUrl = params.get('csv') || 'database.csv';
+  try {
+    const resp = await fetch(csvUrl, {cache:'no-cache'});
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const rows = parseCsv(await resp.text());
+    if (!rows.length) throw new Error('prazna baza');
+    allData = rows;
+    setStatus(`✓ ${allData.length} vrstic samodejno naloženih`);
+    document.getElementById('load-time').textContent =
+      `Nazadnje naloženo: ${new Date().toLocaleTimeString('sl-SI')}`;
+    expandedMirna = null;
+    renderTable();
+  } catch (e) {
+    loadDemo();   // lokalno / ni baze → demo, da stran ni prazna
+  }
+})();
+</script>
+</body>
+</html>
